@@ -1,0 +1,49 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.test_tmp/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Editors and local agent artifacts
+.idea/
+.vscode/
+.dsh-acl-recovery/
+.memsearch/
+
+# Models and runtime-only binaries (downloaded separately; see README)
+models/
+tools/
+scratch/
+*.onnx
+*.safetensors
+*.ckpt
+*.pt
+*.pth
+
+# Local state, logs and archives
+.env
+.env.*
+!.env.example
+*.log
+*.zip
+
+# Generated folders inside user project directories
+导出结果/
+智能输出/
+聚类记录/
+聚类记录合集/
+.thumbnails/
+.keyframes/
+
+# Local test media
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm

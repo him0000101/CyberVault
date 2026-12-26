@@ -1,0 +1,18 @@
+# CyberVault 3.0 — NVIDIA GPU 安装（本次验证环境使用的版本）
+# 本项目在 Windows + Python 3.12.10 + torch 2.5.1+cu121 下完成验证。
+# 注意：onnxruntime-gpu 1.27.0 需要 CUDA 13 / cuDNN 9 才能启用其 CUDA provider；
+# 本机没有这两套库时，WD14 会自动回退到 CPU 并正常工作（详见 README）。
+# 没有 NVIDIA GPU 时请使用 requirements.txt。
+
+--extra-index-url https://download.pytorch.org/whl/cu121
+
+PySide6==6.11.1
+numpy==2.4.6
+opencv-python==4.13.0.92
+Pillow==12.2.0
+scikit-learn==1.9.0
+transformers==5.12.1
+safetensors==0.8.0
+torch==2.5.1+cu121
+torchvision==0.20.1+cu121
+onnxruntime-gpu==1.27.0
