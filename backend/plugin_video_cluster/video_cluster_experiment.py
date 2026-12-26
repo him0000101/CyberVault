@@ -6,22 +6,19 @@ import hashlib
 from datetime import datetime
 from sklearn.cluster import AgglomerativeClustering
 
-# TXT 分析报告统一写入用户缓存目录，不再散落到固定磁盘路径
+
 TXT_OUTPUT_DIR = os.path.join(os.path.expanduser("~"), ".cyber_vault_cache", "cluster_logs")
-# 🧠 视频全局特征缓存池，彻底消除重复运算
+
 GLOBAL_FEATURE_CACHE_DIR = os.path.join(os.path.expanduser("~"), ".cyber_vault_cache", "video_feature_vectors")
 
 
 class CyberVideoClusterEngine:
-    """
-    赛博仓 3.0 - 视频智能分类引擎 (多引擎共享 + MD5增量缓存版)
-    直接调用图片模块的底层大脑进行抽帧提取，并通过加权融合为视频专属特征向量。
-    """
+
 
     def __init__(self, model_type="clip_base"):
         self.model_type = model_type
 
-        # ✨ 跨模块挂载大脑：直接复用 backend/plugin_cluster 的视觉服务，拒绝代码冗余！
+
         print(f"\n⚙️ [视频枢纽] 接收到聚类指令，正在动态挂载视觉引擎: [{self.model_type}]")
 
         if self.model_type == "clip_base":
@@ -46,7 +43,7 @@ class CyberVideoClusterEngine:
         self.features_matrix = []
 
     def extract_from_video_list(self, file_paths):
-        """✨ 基于 MD5 指纹的视频多帧融合增量缓存提取"""
+
         self.video_names = []
         self.video_paths = []
         self.features_matrix = []
@@ -59,7 +56,7 @@ class CyberVideoClusterEngine:
 
         print(f"\n🎬 [视频解析] 正在对比本地缓存与源文件指纹 ({len(file_paths)} 个)...")
 
-        # 🚀 阶段一：闪电比对缓存指纹
+
         for vid_path in file_paths:
             if not os.path.exists(vid_path): continue
 
@@ -80,14 +77,14 @@ class CyberVideoClusterEngine:
             else:
                 files_to_infer.append((vid_path, cache_file))
 
-        # 🚀 阶段二：增量推理 (仅对没有缓存的视频进行物理抽帧与学习)
+
         if files_to_infer:
             hit_count = len(file_paths) - len(files_to_infer)
             print(f"  🎯 缓存秒中: {hit_count} 个，需进行深度特征提纯: {len(files_to_infer)} 个")
 
             weights = [0.6, 0.3, 0.1]
             percentages = [0.0, 0.25, 0.50]
-            # 创建临时物理帧，确保兼容所有图片大模型接口
+
             temp_frame_path = os.path.join(tempfile.gettempdir(), "cyber_temp_vid_frame.jpg")
 
             for vid_path, cache_file in files_to_infer:
@@ -104,13 +101,13 @@ class CyberVideoClusterEngine:
                 combined_feat = None
                 valid_extraction = False
 
-                # 提取这 3 帧
+
                 for idx, weight in zip(frame_indices, weights):
                     cap.set(cv2.CAP_PROP_POS_FRAMES, idx)
                     ret, frame = cap.read()
                     if ret:
                         cv2.imwrite(temp_frame_path, frame)
-                        # 调用共享大脑处理抽出的临时图
+
                         feat = self.vision_service.extract_features(temp_frame_path)
                         if feat is not None:
                             if combined_feat is None:
@@ -121,7 +118,7 @@ class CyberVideoClusterEngine:
                 cap.release()
 
                 if valid_extraction and combined_feat is not None:
-                    # L2 归一化后落盘持久化
+
                     combined_feat = combined_feat / np.linalg.norm(combined_feat)
                     cached_features[vid_path] = combined_feat
                     np.save(cache_file, combined_feat)
@@ -130,9 +127,9 @@ class CyberVideoClusterEngine:
             if os.path.exists(temp_frame_path):
                 os.remove(temp_frame_path)
         else:
-            print(f"  ⚡ 缓存 100% 满命中！跳过深度提纯层，准备执行闪电重聚类。")
+            print("  ⚡ 缓存命中，跳过特征提取。")
 
-        # 🚀 阶段三：按原始顺序组装
+
         final_valid_paths = []
         final_valid_names = []
         for vid_path, vid_name in zip(self.video_paths, self.video_names):
@@ -153,7 +150,7 @@ class CyberVideoClusterEngine:
         return True
 
     def run_hierarchical_clustering(self, target_similarity=0.70):
-        """🧬 视频专属自适应凝聚分类 (已同步更新为 ward 算法，极大减少孤儿碎片类别)"""
+
         num_samples = len(self.features_matrix)
         if num_samples < 2: return {}
 

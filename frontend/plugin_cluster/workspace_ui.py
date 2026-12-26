@@ -11,19 +11,19 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
 from PySide6.QtCore import Qt, QSize, QThread, Signal
 from PySide6.QtGui import QPixmap, QIcon, QPainter, QPainterPath, QImageReader
 
-# 确保能跨层级调用 backend
+
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from backend.plugin_cluster.clip_cluster_experiment import CyberClusterEngine
 from frontend.settings_store import open_folder_if_enabled
 
-# 专属的历史记录沙盒
+
 CLUSTER_HISTORY_FILE = os.path.join(os.path.expanduser("~"), ".cyber_vault_cluster_history.json")
-# 全局缩略图统一缓存仓 (不再污染用户的单独工程目录)
+
 GLOBAL_THUMB_CACHE_DIR = os.path.join(os.path.expanduser("~"), ".cyber_vault_cache", "thumbnails")
 
 
 class ProjectHistoryItem(QWidget):
-    """历史项目列表项组件"""
+
 
     def __init__(self, name, path):
         super().__init__()
@@ -65,7 +65,7 @@ class ProjectHistoryItem(QWidget):
         layout.addLayout(text_layout)
         layout.addStretch(1)
 
-        # 右侧图片缩略图预览墙绘制
+
         manifest_path = os.path.join(path, "cyber_vault_manifest.json")
         preview_paths = self.get_preview_images(manifest_path)
 
@@ -164,7 +164,7 @@ class ProjectHistoryItem(QWidget):
 
 
 class ClusterWorker(QThread):
-    """后台 AI 运算线程"""
+
     finished_signal = Signal(object, int)
     error_signal = Signal(str)
 
@@ -184,11 +184,11 @@ class ClusterWorker(QThread):
             clusters_result = engine.run_hierarchical_clustering(target_similarity=self.target_similarity)
             self.finished_signal.emit(clusters_result, len(clusters_result))
         except Exception as e:
-            self.error_signal.emit(f"AI 分析时发生错误: {str(e)}")
+            self.error_signal.emit(f"分组失败: {str(e)}")
 
 
 class CyberWorkspaceUI(QWidget):
-    """🧠 分类模块内部工作区控制器"""
+
     request_return_home = Signal()
 
     def __init__(self):
@@ -226,7 +226,7 @@ class CyberWorkspaceUI(QWidget):
         self.stack = QStackedWidget()
         self.main_layout.addWidget(self.stack)
 
-        # 大厅页
+
         self.page_hub = QWidget()
         hub_layout = QVBoxLayout(self.page_hub)
         hub_layout.setContentsMargins(40, 40, 40, 40)
@@ -235,11 +235,11 @@ class CyberWorkspaceUI(QWidget):
         header_frame = QFrame()
         header_layout = QVBoxLayout(header_frame)
         header_layout.setAlignment(Qt.AlignCenter)
-        main_title = QLabel("AI 图片智能分类")
+        main_title = QLabel("图片分类")
         main_title.setStyleSheet("font-size: 32px; font-weight: bold; color: #1D2129; background: transparent;")
         main_title.setAlignment(Qt.AlignCenter)
         header_layout.addWidget(main_title)
-        sub_title = QLabel("一键自动按画风、色调、内容对图片进行智能分组。")
+        sub_title = QLabel("按画风、色调和内容自动分组。")
         sub_title.setStyleSheet("font-size: 14px; color: #4E5969; background: transparent; margin-top: 10px;")
         sub_title.setAlignment(Qt.AlignCenter)
         header_layout.addWidget(sub_title)
@@ -278,7 +278,7 @@ class CyberWorkspaceUI(QWidget):
 
         self.stack.addWidget(self.page_hub)
 
-        # 🖥️ 工作区面板 (同步重排版)
+
         self.page_panel = QWidget()
         panel_layout = QVBoxLayout(self.page_panel)
         panel_layout.setContentsMargins(24, 15, 24, 20)
@@ -354,7 +354,7 @@ class CyberWorkspaceUI(QWidget):
         self.btn_import.clicked.connect(self.import_images)
         btn_layout.addWidget(self.btn_import)
 
-        self.btn_cluster = QPushButton("✨ AI 闪电重聚类")
+        self.btn_cluster = QPushButton("✨ 开始分组")
         self.btn_cluster.setFixedSize(130, 34)
         self.btn_cluster.setStyleSheet(
             "QPushButton { background-color: #1677FF; color: white; font-weight: bold; border-radius: 6px; border: none; } QPushButton:hover { background-color: #0958D9; } QPushButton:disabled { background-color: #94BFFF; }")
@@ -396,9 +396,7 @@ class CyberWorkspaceUI(QWidget):
         panel_header_layout.addWidget(frame_actions)
         panel_layout.addLayout(panel_header_layout)
 
-        # ==========================================
-        # 2. 左右分屏架构与防呆剔除功能
-        # ==========================================
+
         self.main_splitter = QSplitter(Qt.Horizontal)
 
         self.source_pane = QWidget()
@@ -427,7 +425,7 @@ class CyberWorkspaceUI(QWidget):
         self.cluster_layout.setContentsMargins(10, 0, 0, 0)
 
         cluster_header_layout = QHBoxLayout()
-        self.cluster_header = QLabel("🏷️ AI 分组结果")
+        self.cluster_header = QLabel("🏷️ 分组结果")
         self.cluster_header.setStyleSheet("font-size: 15px; font-weight: bold; color: #1D2129;")
         self.btn_remove_cluster = QPushButton("🗑️ 移出选中项")
         self.btn_remove_cluster.setFixedSize(100, 26)
@@ -721,12 +719,12 @@ class CyberWorkspaceUI(QWidget):
             QMessageBox.warning(self, "提示", "请先导入图片！")
             return
 
-        # 🚨 路由看门狗：在启动前，强行检索全局线程状态
+
         app_inst = QApplication.instance()
         main_hub = getattr(app_inst, "main_hub", None)
         if main_hub and main_hub.active_worker and main_hub.active_worker.isRunning():
-            QMessageBox.warning(self, "AI 正在全神贯注...",
-                                "当前有其他 AI 任务（分类、切片或导出）正在后台运行中，请等待其完成后再开启新任务。")
+            QMessageBox.warning(self, "任务进行中",
+                                "后台已有任务在运行，请等待完成后再试。")
             return
 
         self.btn_import.setEnabled(False)
@@ -742,7 +740,7 @@ class CyberWorkspaceUI(QWidget):
 
         self.worker = ClusterWorker(self.imported_files, target_similarity=sim_val, model_type=selected_model)
 
-        # ✨ 将本任务线程挂载到全局看门狗中，实施排他锁
+
         if main_hub:
             main_hub.active_worker = self.worker
 
@@ -763,9 +761,9 @@ class CyberWorkspaceUI(QWidget):
     def render_cluster_tabs(self, is_restore=False):
         detected_k = len(self.last_clusters_result) if self.last_clusters_result else 0
         if is_restore:
-            self.status_lbl.setText(f"✅ 增量聚类完毕，共分为 {detected_k} 组。")
+            self.status_lbl.setText(f"✅ 分组完成，共 {detected_k} 组。")
         else:
-            self.status_lbl.setText(f"✅ 分类完成！AI 自动将图片分为了 {detected_k} 组。")
+            self.status_lbl.setText(f"✅ 分组完成，共 {detected_k} 组。")
 
         self.status_lbl.setStyleSheet("font-size: 13px; color: #00B42A; font-weight: bold;")
         self.tabs.clear()
@@ -780,7 +778,7 @@ class CyberWorkspaceUI(QWidget):
         if not self.last_clusters_result: return
 
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        batch_export_dir = os.path.join(self.project_path, "导出结果", f"AI分类_{timestamp}")
+        batch_export_dir = os.path.join(self.project_path, "导出结果", f"分类_{timestamp}")
 
         try:
             os.makedirs(batch_export_dir, exist_ok=True)

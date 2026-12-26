@@ -19,12 +19,12 @@ TEST_TMP_ROOT.mkdir(mode=0o777, exist_ok=True)
 
 
 class _WorkspaceTempDir:
-    """工作区内、可继承沙箱写入权限的临时目录。"""
+
 
     def __init__(self):
         self.name = str(TEST_TMP_ROOT / f"t_{uuid.uuid4().hex}")
-        # 不使用 tempfile：它会以 0o700 创建目录，在 Windows 上写入仅限当前用户
-        # 的 ACL，使 DSH 沙箱令牌无法再写入该目录。
+
+
         os.mkdir(self.name)
 
     def cleanup(self):
@@ -39,7 +39,7 @@ class _WorkspaceTempDir:
 
 
 def workspace_tempdir():
-    """测试临时目录放在工作区内，避免受限的 Windows 系统临时目录。"""
+
     return _WorkspaceTempDir()
 
 
@@ -50,7 +50,7 @@ from frontend.plugin_video_slicer import workspace_ui as slicer_ui
 
 
 class FakeVisionService:
-    """只返回预设向量的视觉服务替身，不加载任何模型。"""
+
 
     def __init__(self, values):
         self.values = values
@@ -128,7 +128,7 @@ class SlicerClusteringTests(unittest.TestCase):
             "scene_0005.jpg": vec_b,
             "scene_0006.jpg": vec_b,
             "scene_0007.jpg": vec_b,
-            # 0000、0004 模拟模型提特征失败；0008 是纯色废件，不送模型。
+
             "scene_0000.jpg": None,
             "scene_0004.jpg": None,
         }

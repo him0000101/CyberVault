@@ -12,10 +12,10 @@ from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
                                QStackedWidget, QInputDialog, QApplication, QSlider,
                                QComboBox, QDialog, QDialogButtonBox, QProgressDialog)
 from PySide6.QtCore import Qt, QSize, QThread, Signal
-# 🟢 核心修复：在此处补齐导入 QColor 类
+
 from PySide6.QtGui import QPixmap, QIcon, QPainter, QPainterPath, QColor
 
-# 挂载后端算法引擎
+
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from backend.plugin_video_slicer.slicer_engine import VideoSlicerEngine
 from frontend.settings_store import open_folder_if_enabled
@@ -24,7 +24,7 @@ SLICER_HISTORY_FILE = os.path.join(os.path.expanduser("~"), ".cyber_vault_slicer
 
 
 def resolve_ffmpeg_executable(project_root):
-    """优先使用旧的内置路径，其次回退到系统 PATH 中的 ffmpeg。"""
+
     bundled = os.path.join(project_root, "tools", "ffmpeg", "ffmpeg.exe")
     if os.path.isfile(bundled):
         return bundled
@@ -32,7 +32,7 @@ def resolve_ffmpeg_executable(project_root):
 
 
 class ProjectHistoryItem(QWidget):
-    """大厅历史项目卡片"""
+
 
     def __init__(self, name, path):
         super().__init__()
@@ -68,7 +68,7 @@ class ProjectHistoryItem(QWidget):
             "font-size: 15px; font-weight: bold; color: #1D2129; border: none; background: transparent;")
         text_layout.addWidget(title_lbl)
 
-        # 防止历史长路径挤压 UI
+
         metrics = title_lbl.fontMetrics()
         elided_path = metrics.elidedText(path, Qt.ElideRight, 200)
         path_lbl = QLabel(elided_path)
@@ -115,7 +115,7 @@ class ProjectHistoryItem(QWidget):
         return []
 
     def get_or_create_thumbnail(self, video_path, project_path):
-        """缩略图统一放在工程内隐蔽文件夹，保持外部清爽，彻底免疫中文路径坑"""
+
         thumb_dir = os.path.join(project_path, ".thumbnails")
         os.makedirs(thumb_dir, exist_ok=True)
         mtime = os.path.getmtime(video_path) if os.path.exists(video_path) else 0
@@ -164,13 +164,13 @@ class ProjectHistoryItem(QWidget):
 
 
 class GroupExportCard(QFrame):
-    """精美交互卡片：提供明确的绿框/红框、红叉/绿勾状态包裹，文字清晰可读"""
+
 
     def __init__(self, cid, group_name, count, is_core=True):
         super().__init__()
         self.cid = cid
         self.is_core = is_core
-        self.checked = is_core  # 默认：核心组勾选导出，废片组不勾选忽略
+        self.checked = is_core
         self.setObjectName("export_card")
         self.init_ui(group_name, count)
         self.update_style()
@@ -198,14 +198,14 @@ class GroupExportCard(QFrame):
         self.setCursor(Qt.PointingHandCursor)
 
     def mousePressEvent(self, event):
-        """单击卡片开关红绿包裹状态"""
+
         if event.button() == Qt.LeftButton:
             self.checked = not self.checked
             self.update_style()
         super().mousePressEvent(event)
 
     def update_style(self):
-        """更新红/绿卡片包裹样式"""
+
         if self.checked:
             self.status_icon.setText("✔️")
             self.status_icon.setStyleSheet(
@@ -237,12 +237,12 @@ class GroupExportCard(QFrame):
 
 
 class ExportSelectionDialog(QDialog):
-    """智能多组勾选导出大面板（红绿状态隔离）"""
+
 
     def __init__(self, clusters_result, parent=None):
         super().__init__(parent)
         self.clusters_result = clusters_result
-        self.setWindowTitle("💾 智能导出选项配置")
+        self.setWindowTitle("💾 导出选项")
         self.setMinimumWidth(450)
         self.setMinimumHeight(480)
         self.setStyleSheet("QDialog { background-color: #FFFFFF; font-family: 'Microsoft YaHei'; }")
@@ -298,9 +298,6 @@ class ExportSelectionDialog(QDialog):
         return [card.cid for card in self.cards if card.checked]
 
 
-# =====================================================================
-# 🧵 三大工作线程：切片、提纯、全自动高精导出
-# =====================================================================
 class DetectionWorker(QThread):
     finished_signal = Signal(list)
     error_signal = Signal(str)
@@ -324,10 +321,7 @@ class DetectionWorker(QThread):
 
 
 class PurifyWorker(QThread):
-    """
-    AI提纯后台线程
-    🎯 完美打通 video_path 变量生命周期，向后端 extract_features 引擎提供闭包实参传递
-    """
+
     finished_signal = Signal(object, int)
     error_signal = Signal(str)
 
@@ -344,7 +338,7 @@ class PurifyWorker(QThread):
             engine = VideoSlicerEngine(model_type=self.model_type)
             engine.scenes = self.scenes
 
-            # 🟢 增加容错：在调用特征提取时，直接将本地 video_path 作为实参传入，杜绝由于作用域残留造成的 NameError
+
             if not engine.extract_features(video_path=self.video_path):
                 self.error_signal.emit("特征提取失败。")
                 return
@@ -353,11 +347,11 @@ class PurifyWorker(QThread):
             valid_groups = len([k for k in clusters.keys() if k != -1])
             self.finished_signal.emit(clusters, valid_groups)
         except Exception as e:
-            self.error_signal.emit(f"AI 提纯时发生错误: {str(e)}")
+            self.error_signal.emit(f"提纯失败: {str(e)}")
 
 
 class AutoExportWorker(QThread):
-    """智能后台高精导出线程：强制使用 libx264 ultrafast 重编码，保证帧级100%纯净首尾"""
+
     progress_signal = Signal(int)
     finished_signal = Signal(str)
     error_signal = Signal(str)
@@ -417,9 +411,6 @@ class AutoExportWorker(QThread):
             self.error_signal.emit(str(e))
 
 
-# =====================================================================
-# 🖥️ 主 UI 架构
-# =====================================================================
 class CyberSlicerWorkspaceUI(QWidget):
     request_return_home = Signal()
 
@@ -457,7 +448,7 @@ class CyberSlicerWorkspaceUI(QWidget):
         self.stack = QStackedWidget()
         self.main_layout.addWidget(self.stack)
 
-        # 🏠 大厅页
+
         self.page_hub = QWidget()
         hub_layout = QVBoxLayout(self.page_hub)
         hub_layout.setContentsMargins(40, 40, 40, 40)
@@ -466,11 +457,11 @@ class CyberSlicerWorkspaceUI(QWidget):
         header_frame = QFrame()
         header_layout = QVBoxLayout(header_frame)
         header_layout.setAlignment(Qt.AlignCenter)
-        main_title = QLabel("AI 长视频智能切片与提纯")
+        main_title = QLabel("视频切片")
         main_title.setStyleSheet("font-size: 32px; font-weight: bold; color: #1D2129; background: transparent;")
         main_title.setAlignment(Qt.AlignCenter)
         header_layout.addWidget(main_title)
-        sub_title = QLabel("智能解构长视频，自动过滤垃圾碎切片，一键后台批量导出。")
+        sub_title = QLabel("按镜头切分长视频，过滤废片，批量导出。")
         sub_title.setStyleSheet("font-size: 14px; color: #4E5969; background: transparent; margin-top: 10px;")
         sub_title.setAlignment(Qt.AlignCenter)
         header_layout.addWidget(sub_title)
@@ -508,7 +499,7 @@ class CyberSlicerWorkspaceUI(QWidget):
         hub_layout.addLayout(history_layout)
         self.stack.addWidget(self.page_hub)
 
-        # 🖥️ 工作区面板 (统一 88px 高度结构)
+
         self.page_panel = QWidget()
         panel_layout = QVBoxLayout(self.page_panel)
         panel_layout.setContentsMargins(24, 15, 24, 20)
@@ -588,14 +579,14 @@ class CyberSlicerWorkspaceUI(QWidget):
         self.btn_import.clicked.connect(self.import_video)
         btn_layout.addWidget(self.btn_import)
 
-        self.btn_slice = QPushButton("🔪 智能切片")
+        self.btn_slice = QPushButton("🔪 开始切片")
         self.btn_slice.setFixedSize(90, 32)
         self.btn_slice.setStyleSheet(
             "QPushButton { background-color: #FF7D00; color: white; font-weight: bold; border-radius: 6px; border: none; } QPushButton:hover { background-color: #D25F00; }")
         self.btn_slice.clicked.connect(self.run_slicing)
         btn_layout.addWidget(self.btn_slice)
 
-        self.btn_purify = QPushButton("✨ AI 提纯分类")
+        self.btn_purify = QPushButton("✨ 开始提纯")
         self.btn_purify.setFixedSize(110, 32)
         self.btn_purify.setStyleSheet(
             "QPushButton { background-color: #1677FF; color: white; font-weight: bold; border-radius: 6px; border: none; } QPushButton:hover { background-color: #0958D9; }")
@@ -633,7 +624,7 @@ class CyberSlicerWorkspaceUI(QWidget):
         panel_header_layout.addWidget(frame_actions)
         panel_layout.addLayout(panel_header_layout)
 
-        # ⚙️ 高级选项折叠面板 (一左一右对称横向布局)
+
         self.advanced_frame = QFrame()
         self.advanced_frame.setFixedWidth(680)
         self.advanced_frame.setFixedHeight(56)
@@ -647,7 +638,7 @@ class CyberSlicerWorkspaceUI(QWidget):
         advanced_layout.setContentsMargins(15, 0, 15, 0)
         advanced_layout.setSpacing(12)
 
-        # === 左半区：切片敏感度 ===
+
         left_layout = QHBoxLayout()
         left_layout.setSpacing(6)
         lbl_sens = QLabel("🔪 敏感度:")
@@ -666,14 +657,14 @@ class CyberSlicerWorkspaceUI(QWidget):
         left_layout.addWidget(self.lbl_slice_val)
         advanced_layout.addLayout(left_layout)
 
-        # === 中部垂直分割线 ===
+
         v_line = QFrame()
         v_line.setFrameShape(QFrame.VLine)
         v_line.setFrameShadow(QFrame.Sunken)
         v_line.setStyleSheet("background-color: #E5E6EB; width: 1px; max-height: 24px; border: none;")
         advanced_layout.addWidget(v_line)
 
-        # === 右半区：最小镜头过滤时长 ===
+
         right_layout = QHBoxLayout()
         right_layout.setSpacing(6)
         lbl_dur = QLabel("⏱️ 过滤时长:")
@@ -681,8 +672,8 @@ class CyberSlicerWorkspaceUI(QWidget):
         right_layout.addWidget(lbl_dur)
 
         self.slider_duration = QSlider(Qt.Horizontal)
-        self.slider_duration.setRange(2, 30)  # 0.2s - 3.0s
-        self.slider_duration.setValue(10)  # 默认 1.0s
+        self.slider_duration.setRange(2, 30)
+        self.slider_duration.setValue(10)
         self.slider_duration.valueChanged.connect(self.on_slider_duration_changed)
         right_layout.addWidget(self.slider_duration)
 
@@ -692,7 +683,7 @@ class CyberSlicerWorkspaceUI(QWidget):
         right_layout.addWidget(self.lbl_duration_val)
         advanced_layout.addLayout(right_layout)
 
-        # === 极右侧：重置默认参数按钮 ===
+
         self.btn_reset_advanced = QPushButton("🔄 重置")
         self.btn_reset_advanced.setFixedSize(65, 26)
         self.btn_reset_advanced.setStyleSheet("""
@@ -712,16 +703,14 @@ class CyberSlicerWorkspaceUI(QWidget):
         self.btn_reset_advanced.clicked.connect(self.reset_advanced_defaults)
         advanced_layout.addWidget(self.btn_reset_advanced)
 
-        # 高级选项外包装
+
         adv_outer_layout = QHBoxLayout()
         adv_outer_layout.setContentsMargins(0, 0, 0, 0)
         adv_outer_layout.addWidget(self.advanced_frame)
         adv_outer_layout.addStretch(1)
         panel_layout.addLayout(adv_outer_layout)
 
-        # ==========================================
-        # 左右分屏架构与剔除功能
-        # ==========================================
+
         self.main_splitter = QSplitter(Qt.Horizontal)
         self.source_pane = QWidget()
         self.source_layout = QVBoxLayout(self.source_pane)
@@ -748,7 +737,7 @@ class CyberSlicerWorkspaceUI(QWidget):
         self.cluster_layout.setContentsMargins(10, 0, 0, 0)
 
         cluster_header_layout = QHBoxLayout()
-        self.cluster_header = QLabel("🏷️ AI 提纯结果")
+        self.cluster_header = QLabel("🏷️ 提纯结果")
         self.cluster_header.setStyleSheet("font-size: 15px; font-weight: bold; color: #1D2129;")
         self.btn_remove_cluster = QPushButton("🗑️ 移出选中项")
         self.btn_remove_cluster.setFixedSize(100, 26)
@@ -851,7 +840,7 @@ class CyberSlicerWorkspaceUI(QWidget):
             op = QPainter(overlay)
             op.setRenderHint(QPainter.Antialiasing)
             op.setClipPath(path)
-            # 🟢 核心修复 2: 替换 Qt.Color 为标准的 QColor
+
             op.fillRect(0, 0, size, size, QColor(0, 0, 0, 160))
             op.end()
             painter.drawPixmap(0, 0, overlay)
@@ -917,7 +906,7 @@ class CyberSlicerWorkspaceUI(QWidget):
             if scene.get("is_source_placeholder"):
                 thumb_img_path = self.get_or_create_thumbnail(scene["keyframe"], self.project_path)
                 display_name = f"原片: {os.path.basename(scene['keyframe'])}"
-                tooltip = "这是源视频封面，请点击上方的【智能切片】开始解构！"
+                tooltip = "这是源视频封面，点击【开始切片】。"
             else:
                 thumb_img_path = scene["keyframe"]
                 start_str = f"{scene['start_time']:.1f}s"
@@ -1048,7 +1037,7 @@ class CyberSlicerWorkspaceUI(QWidget):
             if not self.source_video:
                 self.update_status("请导入长视频进行处理。")
             else:
-                self.update_status("视频已导入，请点击 [智能切片]。")
+                self.update_status("视频已导入，请点击 [开始切片]。")
 
     def import_video(self):
         file_path, _ = QFileDialog.getOpenFileName(self, "选择要切片的长视频", "",
@@ -1069,7 +1058,7 @@ class CyberSlicerWorkspaceUI(QWidget):
         QMessageBox.information(
             self,
             "导入成功",
-            f"长视频已成功锁定：\n{os.path.basename(self.source_video)}\n\n💡 请点击上方的【🔪 智能切片】按钮，系统将自动扫描并过滤出有效镜头。"
+            f"已载入：{os.path.basename(self.source_video)}\n\n点击【开始切片】扫描并过滤有效镜头。"
         )
 
     def run_slicing(self):
@@ -1080,8 +1069,8 @@ class CyberSlicerWorkspaceUI(QWidget):
         app_inst = QApplication.instance()
         main_hub = getattr(app_inst, "main_hub", None)
         if main_hub and main_hub.active_worker and main_hub.active_worker.isRunning():
-            QMessageBox.warning(self, "AI 正在全神贯注...",
-                                "当前有其他 AI 任务（分类、切片或导出）正在后台运行中，请等待其完成后再开启新任务。")
+            QMessageBox.warning(self, "任务进行中",
+                                "后台已有任务在运行，请等待完成后再试。")
             return
 
         self.btn_slice.setEnabled(False)
@@ -1108,19 +1097,19 @@ class CyberSlicerWorkspaceUI(QWidget):
 
     def run_purify(self):
         if not self.scenes_list:
-            QMessageBox.warning(self, "提示", "请先执行 [智能切片] 获取镜头账本！")
+            QMessageBox.warning(self, "提示", "请先执行 [开始切片]。")
             return
 
         app_inst = QApplication.instance()
         main_hub = getattr(app_inst, "main_hub", None)
         if main_hub and main_hub.active_worker and main_hub.active_worker.isRunning():
-            QMessageBox.warning(self, "AI 正在全神贯注...",
-                                "当前有其他 AI 任务（分类、切片 or 导出）正在后台运行中，请等待其完成后再开启新任务。")
+            QMessageBox.warning(self, "任务进行中",
+                                "后台已有任务在运行，请等待完成后再试。")
             return
 
         self.btn_purify.setEnabled(False)
         self.model_combo.setEnabled(False)
-        self.update_status("✨ AI 提纯引擎启动，正在提取语义并两步聚类...", is_bold=True, color="#1677FF")
+        self.update_status("✨ 正在提纯并分组...", is_bold=True, color="#1677FF")
 
         slider_val = self.slider_purify.value()
         strict_sim = 0.65 + ((slider_val - 1) / 99.0) * 0.30
@@ -1164,14 +1153,14 @@ class CyberSlicerWorkspaceUI(QWidget):
             self.tabs.tabBar().setTabTextColor(tab_idx, Qt.red)
 
     def execute_auto_export(self):
-        """✨ 强制重编码高精秒切输出流"""
+
         if not self.clusters_result: return
 
         app_inst = QApplication.instance()
         main_hub = getattr(app_inst, "main_hub", None)
         if main_hub and main_hub.active_worker and main_hub.active_worker.isRunning():
-            QMessageBox.warning(self, "AI 正在全神贯注...",
-                                "当前有其他 AI 任务（分类、切片 or 导出）正在后台运行中，请等待其完成后再开启新任务。")
+            QMessageBox.warning(self, "任务进行中",
+                                "后台已有任务在运行，请等待完成后再试。")
             return
 
         project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -1193,7 +1182,7 @@ class CyberSlicerWorkspaceUI(QWidget):
         if not selected_cids: return
 
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-        export_dir = os.path.join(self.project_path, "智能输出", f"Final_Clips_{timestamp}")
+        export_dir = os.path.join(self.project_path, "切片输出", f"Final_Clips_{timestamp}")
         total_clips = sum(len(self.clusters_result[cid]) for cid in selected_cids)
 
         self.progress_dlg = QProgressDialog("正在精准重建关键帧并输出 (libx264)...", "", 0, total_clips, self)

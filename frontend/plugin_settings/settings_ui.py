@@ -10,19 +10,16 @@ from PySide6.QtGui import QPixmap, QIcon, QPainter, QPainterPath
 
 from frontend.settings_store import auto_open_export_enabled, set_auto_open_export
 
-# 计算项目绝对根目录
-CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))  # frontend/plugin_settings
-FRONTEND_DIR = os.path.dirname(CURRENT_DIR)  # frontend
-PROJECT_ROOT = os.path.dirname(FRONTEND_DIR)  # 真正的项目根目录
+
+CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+FRONTEND_DIR = os.path.dirname(CURRENT_DIR)
+PROJECT_ROOT = os.path.dirname(FRONTEND_DIR)
 
 GLOBAL_CACHE_DIR = os.path.join(os.path.expanduser("~"), ".cyber_vault_cache")
 
 
 class CyberSettingsUI(QWidget):
-    """
-    赛博仓 3.0 - 系统设置大厅 (SaaS 扁平化美学版)
-    负责检测显卡、清理特征缓存（保全缩略图）、检测离线模型状态、配置全局偏好
-    """
+
 
     def __init__(self):
         super().__init__()
@@ -47,12 +44,12 @@ class CyberSettingsUI(QWidget):
         main_layout.setContentsMargins(24, 24, 24, 24)
         main_layout.setSpacing(20)
 
-        # 头部标题区
+
         header_lbl = QLabel("⚙️ 系统基础设置")
         header_lbl.setStyleSheet("font-size: 22px; font-weight: bold; color: #1D2129;")
         main_layout.addWidget(header_lbl)
 
-        # 开启区域滑动，防止小分辨率显示器撑爆
+
         scroll_area = QScrollArea()
         scroll_area.setWidgetResizable(True)
         scroll_area.setFrameShape(QFrame.NoFrame)
@@ -64,9 +61,7 @@ class CyberSettingsUI(QWidget):
         scroll_layout.setContentsMargins(0, 0, 0, 0)
         scroll_layout.setSpacing(16)
 
-        # =====================================================================
-        # 🛸 1. 算力硬件加速调度 (CUDA/CPU)
-        # =====================================================================
+
         gpu_card = QFrame()
         gpu_card.setObjectName("gpu_card")
         gpu_card.setProperty("class", "card_frame")
@@ -102,9 +97,7 @@ class CyberSettingsUI(QWidget):
 
         scroll_layout.addWidget(gpu_card)
 
-        # =====================================================================
-        # 🧹 2. 硬盘缓存深度熔毁 (只清理 AI 特征向量缓存，完美保全画廊缩略图)
-        # =====================================================================
+
         cache_card = QFrame()
         cache_card.setProperty("class", "card_frame")
         cache_layout = QVBoxLayout(cache_card)
@@ -112,7 +105,7 @@ class CyberSettingsUI(QWidget):
         cache_layout.setSpacing(10)
 
         cache_title_layout = QHBoxLayout()
-        cache_title = QLabel("🧹 AI 神经元特征缓存占用")
+        cache_title = QLabel("🧹 特征缓存占用")
         cache_title.setStyleSheet("font-size: 15px; font-weight: bold; color: #1D2129;")
         cache_title_layout.addWidget(cache_title)
         cache_title_layout.addStretch()
@@ -139,9 +132,7 @@ class CyberSettingsUI(QWidget):
 
         scroll_layout.addWidget(cache_card)
 
-        # =====================================================================
-        # 🧠 3. 视觉大脑状态检测 (Model Integrity Checker)
-        # =====================================================================
+
         model_card = QFrame()
         model_card.setProperty("class", "card_frame")
         model_layout = QVBoxLayout(model_card)
@@ -158,19 +149,19 @@ class CyberSettingsUI(QWidget):
         grid_layout.setContentsMargins(0, 0, 0, 0)
         grid_layout.setSpacing(10)
 
-        # 模型 A：CLIP 快速版
+
         grid_layout.addWidget(QLabel("1. 通用视觉大模型 - 快速版 (CLIP Base)"), 0, 0)
         self.lbl_status_base = QLabel("未检测")
         self.lbl_status_base.setStyleSheet("font-weight: bold;")
         grid_layout.addWidget(self.lbl_status_base, 0, 1, Qt.AlignRight)
 
-        # 模型 B：CLIP 满血版
+
         grid_layout.addWidget(QLabel("2. 通用视觉大模型 - 增强版 (CLIP Large)"), 1, 0)
         self.lbl_status_large = QLabel("未检测")
         self.lbl_status_large.setStyleSheet("font-weight: bold;")
         grid_layout.addWidget(self.lbl_status_large, 1, 1, Qt.AlignRight)
 
-        # 模型 C：WD14
+
         grid_layout.addWidget(QLabel("3. 二次元角色特征细分模型 (WD14 Tagger)"), 2, 0)
         self.lbl_status_wd14 = QLabel("未检测")
         self.lbl_status_wd14.setStyleSheet("font-weight: bold;")
@@ -179,9 +170,7 @@ class CyberSettingsUI(QWidget):
         model_layout.addWidget(grid_frame)
         scroll_layout.addWidget(model_card)
 
-        # =====================================================================
-        # 📂 4. 全局输出与自动化偏好 (Global Preferences)
-        # =====================================================================
+
         pref_card = QFrame()
         pref_card.setProperty("class", "card_frame")
         pref_layout = QVBoxLayout(pref_card)
@@ -211,8 +200,8 @@ class CyberSettingsUI(QWidget):
         QMessageBox.warning(self, "设置保存失败", "无法写入用户设置文件，自动打开文件夹选项已恢复原值。")
 
     def refresh_all_settings(self):
-        """每次切换到系统设置面板时，自动无延迟自检所有硬件和离线脑区状态"""
-        # 1. 自检 PyTorch / CUDA 加速情况
+
+
         try:
             import torch
             if torch.cuda.is_available():
@@ -229,19 +218,19 @@ class CyberSettingsUI(QWidget):
             self.gpu_status_lbl.setStyleSheet("font-size: 12px; font-weight: bold; color: #F53F3F;")
             self.btn_flush_gpu.setEnabled(False)
 
-        # 2. 统计特征缓存文件夹的大小
+
         self.cache_size_lbl.setText(f"💽 占用空间: {self.get_dir_size_desc(GLOBAL_CACHE_DIR)}")
 
-        # 3. 自检三个离线大模型的状态
+
         self.check_offline_model_integrity()
 
     def get_dir_size_desc(self, path):
-        """精准统计特向量缓存体积，排除缩略图防止误导用户"""
+
         if not os.path.exists(path):
             return "0.00 B"
         total_size = 0
 
-        # 🟢 亮点：只计算 AI 的特征矩阵，不计算也不去清理用户的缩略图，保护排版界面不卡顿
+
         feat_dir = os.path.join(path, "feature_vectors")
         vid_feat_dir = os.path.join(path, "video_feature_vectors")
         slicer_feat_dir = os.path.join(path, "video_slicer_features")
@@ -262,19 +251,19 @@ class CyberSettingsUI(QWidget):
         return f"{size_float:.2f} PB"
 
     def clear_cache_folders(self):
-        """一键安全熔毁特征缓存，豁免并完好保留全局缩略图缓存"""
+
         if not os.path.exists(GLOBAL_CACHE_DIR):
             QMessageBox.information(self, "缓存清理", "您的硬盘极其干净，没有检测到任何临时特征垃圾。")
             return
 
         reply = QMessageBox.question(
             self, "确认熔毁",
-            "确定要清空所有的 AI 智能特征缓存吗？\n\n(提示：此操作仅释放特征空间，画廊缩略图将会被100%安全保留，以防止界面在切换载入时产生卡顿！)",
+            "确定清空全部特征缓存吗？\n\n缩略图不会被删除。",
             QMessageBox.Yes | QMessageBox.No
         )
         if reply == QMessageBox.Yes:
             try:
-                # 🟢 精准打击：只清除特征向量缓存目录，绝不动 thumbnails，实现 0 卡顿自愈
+
                 feat_dir = os.path.join(GLOBAL_CACHE_DIR, "feature_vectors")
                 vid_feat_dir = os.path.join(GLOBAL_CACHE_DIR, "video_feature_vectors")
                 slicer_feat_dir = os.path.join(GLOBAL_CACHE_DIR, "video_slicer_features")
@@ -287,12 +276,12 @@ class CyberSettingsUI(QWidget):
 
                 self.refresh_all_settings()
                 QMessageBox.information(self, "熔毁成功",
-                                        "AI 特征缓存已安全释放！已豁免并保全缩略图，排版界面将依然保持极致流畅！")
+                                        "特征缓存已清理，缩略图已保留。")
             except Exception as e:
-                QMessageBox.warning(self, "清理失败", f"部分文件可能正被其他 AI 进程占用: {e}")
+                QMessageBox.warning(self, "清理失败", f"部分文件可能正被其他进程占用: {e}")
 
     def flush_gpu_memory(self):
-        """一键显存深度热熔回收"""
+
         try:
             import torch
             if torch.cuda.is_available():
@@ -305,7 +294,7 @@ class CyberSettingsUI(QWidget):
             pass
 
     def check_offline_model_integrity(self):
-        """脑区离线完整性检测：校验指定存放路径是否存在核心配置文件与核心权重"""
+
         path_base = os.path.join(PROJECT_ROOT, "models", "clip_cache")
         has_base = os.path.exists(os.path.join(path_base, "config.json")) and (
                 os.path.exists(os.path.join(path_base, "pytorch_model.bin")) or

@@ -1,5 +1,3 @@
-"""CyberVault 用户偏好设置（与工程无关的全局选项）。"""
-
 import json
 import os
 
@@ -34,7 +32,7 @@ def _save_settings(settings):
 
 
 def auto_open_export_enabled():
-    """导出完成后是否自动打开目标文件夹，默认开启。"""
+
     value = _load_settings().get(AUTO_OPEN_KEY, DEFAULT_AUTO_OPEN)
     return value if isinstance(value, bool) else DEFAULT_AUTO_OPEN
 
@@ -46,6 +44,6 @@ def set_auto_open_export(enabled):
 
 
 def open_folder_if_enabled(path):
-    """按保存的偏好打开导出目录。"""
+
     if auto_open_export_enabled():
         os.startfile(path)
