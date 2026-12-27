@@ -3,6 +3,8 @@ import numpy as np
 from PIL import Image
 import warnings
 
+from app_paths import model_dir
+
 
 warnings.filterwarnings("ignore")
 
@@ -27,9 +29,7 @@ class WD14Service:
             self.load_failed = True
             raise ImportError("❌ 找不到 onnxruntime！请在终端运行: pip install onnxruntime")
 
-        current_dir = os.path.dirname(os.path.abspath(__file__))
-        project_root = os.path.dirname(os.path.dirname(current_dir))
-        local_cache_dir = os.path.join(project_root, "models", "wd14_tagger_cache")
+        local_cache_dir = str(model_dir("wd14"))
         onnx_path = os.path.join(local_cache_dir, "model.onnx")
 
         print(f"🚀 [WD14 Tagger] 正在唤醒 Danbooru 二次元标签引擎...")

@@ -17,7 +17,11 @@ from PySide6.QtGui import QPixmap, QIcon, QPainter, QPainterPath, QColor
 
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+from app_paths import app_root
 from backend.plugin_video_slicer.slicer_engine import VideoSlicerEngine
+from frontend.model_manager import (MODEL_ORDER, ModelManagerDialog, installed_model_ids,
+                                     is_model_installed, model_combo_label, prompt_missing_model,
+                                     refresh_model_combo)
 from frontend.settings_store import open_folder_if_enabled
 
 SLICER_HISTORY_FILE = os.path.join(os.path.expanduser("~"), ".cyber_vault_slicer_history.json")
@@ -526,9 +530,9 @@ class CyberSlicerWorkspaceUI(QWidget):
         self.model_combo.setFixedSize(180, 32)
         self.model_combo.setStyleSheet(
             "QComboBox { border: 1px solid #E5E6EB; border-radius: 6px; padding-left: 10px; background-color: #F7F8FA; color: #1D2129; font-weight: bold; font-size: 13px; } QComboBox:hover { border: 1px solid #1677FF; background-color: #FFFFFF; }")
-        self.model_combo.addItem("通用图像特征 (快速版)", "clip_base")
-        self.model_combo.addItem("通用图像特征 (增强版)", "clip_large")
-        self.model_combo.addItem("二次元角色特征 (标签)", "wd14")
+        for model_id in MODEL_ORDER:
+            self.model_combo.addItem(model_combo_label(model_id), model_id)
+        self.model_combo.currentIndexChanged.connect(self.on_model_selection_changed)
         model_layout.addWidget(self.model_combo)
 
         self.btn_advanced_toggle = QPushButton("⚙️ 高级选项")
@@ -761,6 +765,8 @@ class CyberSlicerWorkspaceUI(QWidget):
         panel_layout.addWidget(self.main_splitter, 1)
         self.stack.addWidget(self.page_panel)
         self.load_history_list()
+        self._last_valid_model_id = None
+        self.refresh_model_availability()
 
     def update_status(self, text, tooltip=None, is_bold=False, color="#86909C"):
         metrics = self.status_lbl.fontMetrics()
@@ -770,6 +776,43 @@ class CyberSlicerWorkspaceUI(QWidget):
 
         font_weight = "bold" if is_bold else "normal"
         self.status_lbl.setStyleSheet(f"font-size: 11px; color: {color}; font-weight: {font_weight}; border: none;")
+
+    def refresh_model_availability(self):
+        refresh_model_combo(self.model_combo)
+        installed = installed_model_ids()
+        if is_model_installed(self.model_combo.currentData()):
+            self._last_valid_model_id = self.model_combo.currentData()
+        elif self._last_valid_model_id not in installed:
+            self._last_valid_model_id = installed[0] if installed else None
+
+    def _revert_to_installed_model(self):
+        installed = installed_model_ids()
+        target = self._last_valid_model_id if self._last_valid_model_id in installed else None
+        if target is None:
+            target = installed[0] if installed else None
+        if target is None:
+            return
+        index = self.model_combo.findData(target)
+        if index >= 0 and self.model_combo.currentIndex() != index:
+            self.model_combo.blockSignals(True)
+            self.model_combo.setCurrentIndex(index)
+            self.model_combo.blockSignals(False)
+        self._last_valid_model_id = target
+        refresh_model_combo(self.model_combo)
+
+    def on_model_selection_changed(self, index):
+        model_id = self.model_combo.itemData(index)
+        if model_id not in MODEL_ORDER:
+            return
+        if is_model_installed(model_id):
+            self._last_valid_model_id = model_id
+            return
+        action = prompt_missing_model(self, model_id)
+        if action == "download":
+            ModelManagerDialog(self, focus_model=model_id).exec()
+        self.refresh_model_availability()
+        if not is_model_installed(model_id):
+            self._revert_to_installed_model()
 
     def toggle_advanced_settings(self, checked):
         self.advanced_frame.setVisible(checked)
@@ -1100,6 +1143,14 @@ class CyberSlicerWorkspaceUI(QWidget):
             QMessageBox.warning(self, "提示", "请先执行 [开始切片]。")
             return
 
+        model_type = self.model_combo.currentData()
+        if not is_model_installed(model_type):
+            action = prompt_missing_model(self, model_type)
+            if action == "download":
+                ModelManagerDialog(self, focus_model=model_type).exec()
+                self.refresh_model_availability()
+            return
+
         app_inst = QApplication.instance()
         main_hub = getattr(app_inst, "main_hub", None)
         if main_hub and main_hub.active_worker and main_hub.active_worker.isRunning():
@@ -1114,8 +1165,6 @@ class CyberSlicerWorkspaceUI(QWidget):
         slider_val = self.slider_purify.value()
         strict_sim = 0.65 + ((slider_val - 1) / 99.0) * 0.30
         relaxed_sim = max(0.50, strict_sim - 0.15)
-        model_type = self.model_combo.currentData()
-
         self.purify_worker = PurifyWorker(self.scenes_list, self.source_video, strict_sim, relaxed_sim, model_type)
 
         if main_hub:
@@ -1163,7 +1212,7 @@ class CyberSlicerWorkspaceUI(QWidget):
                                 "后台已有任务在运行，请等待完成后再试。")
             return
 
-        project_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        project_root = str(app_root())
         ffmpeg_exe = resolve_ffmpeg_executable(project_root)
 
         if not ffmpeg_exe:

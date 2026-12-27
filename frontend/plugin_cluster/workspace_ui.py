@@ -14,6 +14,9 @@ from PySide6.QtGui import QPixmap, QIcon, QPainter, QPainterPath, QImageReader
 
 sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 from backend.plugin_cluster.clip_cluster_experiment import CyberClusterEngine
+from frontend.model_manager import (MODEL_ORDER, ModelManagerDialog, installed_model_ids,
+                                     is_model_installed, model_combo_label, prompt_missing_model,
+                                     refresh_model_combo)
 from frontend.settings_store import open_folder_if_enabled
 
 
@@ -308,9 +311,9 @@ class CyberWorkspaceUI(QWidget):
         self.model_combo.setFixedSize(210, 32)
         self.model_combo.setStyleSheet(
             "QComboBox { border: 1px solid #E5E6EB; border-radius: 6px; padding-left: 10px; background-color: #F7F8FA; color: #1D2129; font-weight: bold; font-size: 13px; } QComboBox:hover { border: 1px solid #1677FF; background-color: #FFFFFF; } QComboBox::drop-down { border: none; width: 24px; } QComboBox QAbstractItemView { border: 1px solid #E5E6EB; border-radius: 6px; background-color: #FFFFFF; selection-background-color: #F0F5FF; selection-color: #1677FF; }")
-        self.model_combo.addItem("通用图像分类 (快速版)", "clip_base")
-        self.model_combo.addItem("通用图像分类 (增强版)", "clip_large")
-        self.model_combo.addItem("二次元角色细分 (WD14)", "wd14")
+        for model_id in MODEL_ORDER:
+            self.model_combo.addItem(model_combo_label(model_id), model_id)
+        self.model_combo.currentIndexChanged.connect(self.on_model_selection_changed)
         model_layout.addWidget(self.model_combo)
         panel_header_layout.addWidget(frame_model)
 
@@ -449,6 +452,8 @@ class CyberWorkspaceUI(QWidget):
         panel_layout.addWidget(self.main_splitter, 1)
         self.stack.addWidget(self.page_panel)
         self.load_history_list()
+        self._last_valid_model_id = None
+        self.refresh_model_availability()
 
     def remove_selected_source(self):
         selected_items = self.source_gallery.selectedItems()
@@ -714,11 +719,55 @@ class CyberWorkspaceUI(QWidget):
         self.status_lbl.setText(f"已导入 {len(self.imported_files)} 张图片，等待分类。")
         self.status_lbl.setStyleSheet("font-size: 13px; color: #1D2129;")
 
+    def refresh_model_availability(self):
+        refresh_model_combo(self.model_combo)
+        installed = installed_model_ids()
+        if is_model_installed(self.model_combo.currentData()):
+            self._last_valid_model_id = self.model_combo.currentData()
+        elif self._last_valid_model_id not in installed:
+            self._last_valid_model_id = installed[0] if installed else None
+
+    def _revert_to_installed_model(self):
+        installed = installed_model_ids()
+        target = self._last_valid_model_id if self._last_valid_model_id in installed else None
+        if target is None:
+            target = installed[0] if installed else None
+        if target is None:
+            return
+        index = self.model_combo.findData(target)
+        if index >= 0 and self.model_combo.currentIndex() != index:
+            self.model_combo.blockSignals(True)
+            self.model_combo.setCurrentIndex(index)
+            self.model_combo.blockSignals(False)
+        self._last_valid_model_id = target
+        refresh_model_combo(self.model_combo)
+
+    def on_model_selection_changed(self, index):
+        model_id = self.model_combo.itemData(index)
+        if model_id not in MODEL_ORDER:
+            return
+        if is_model_installed(model_id):
+            self._last_valid_model_id = model_id
+            return
+        action = prompt_missing_model(self, model_id)
+        if action == "download":
+            ModelManagerDialog(self, focus_model=model_id).exec()
+        self.refresh_model_availability()
+        if not is_model_installed(model_id):
+            self._revert_to_installed_model()
+
     def run_clustering(self):
         if not self.imported_files:
             QMessageBox.warning(self, "提示", "请先导入图片！")
             return
 
+        selected_model = self.model_combo.currentData()
+        if not is_model_installed(selected_model):
+            action = prompt_missing_model(self, selected_model)
+            if action == "download":
+                ModelManagerDialog(self, focus_model=selected_model).exec()
+                self.refresh_model_availability()
+            return
 
         app_inst = QApplication.instance()
         main_hub = getattr(app_inst, "main_hub", None)
@@ -736,8 +785,6 @@ class CyberWorkspaceUI(QWidget):
 
         slider_val = self.similarity_slider.value()
         sim_val = 0.60 + ((slider_val - 1) / 99.0) * 0.30
-        selected_model = self.model_combo.currentData()
-
         self.worker = ClusterWorker(self.imported_files, target_similarity=sim_val, model_type=selected_model)
 
 

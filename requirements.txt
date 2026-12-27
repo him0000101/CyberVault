@@ -1,6 +1,6 @@
-# CyberVault 3.0 — CPU 通用安装
+# CyberVault 3.1 — CPU 通用安装
 # Python 3.12（本项目在 Windows 10/11 + Python 3.12.10 下开发验证）。
-# 如需 NVIDIA CUDA 加速，请改用 requirements-cuda.txt。
+# 如需 NVIDIA CUDA 加速，请改用 requirements-cuda.txt；免安装 Release 即使用本文件的 CPU 依赖。
 
 PySide6==6.11.1
 numpy==2.4.6

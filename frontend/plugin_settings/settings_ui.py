@@ -4,16 +4,13 @@ import shutil
 import gc
 from PySide6.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
                                QPushButton, QFrame, QMessageBox, QScrollArea,
-                               QFileDialog, QCheckBox, QGridLayout)
+                               QFileDialog, QCheckBox, QGridLayout, QApplication)
 from PySide6.QtCore import Qt, QSize
 from PySide6.QtGui import QPixmap, QIcon, QPainter, QPainterPath
 
+from app_paths import models_root
+from frontend.model_manager import ModelManagerDialog, is_model_installed
 from frontend.settings_store import auto_open_export_enabled, set_auto_open_export
-
-
-CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-FRONTEND_DIR = os.path.dirname(CURRENT_DIR)
-PROJECT_ROOT = os.path.dirname(FRONTEND_DIR)
 
 GLOBAL_CACHE_DIR = os.path.join(os.path.expanduser("~"), ".cyber_vault_cache")
 
@@ -139,9 +136,15 @@ class CyberSettingsUI(QWidget):
         model_layout.setContentsMargins(20, 15, 20, 15)
         model_layout.setSpacing(12)
 
-        model_title = QLabel("🧠 视觉大模型物理指纹自检 (离线保障)")
+        model_title = QLabel("🧠 模型管理")
         model_title.setStyleSheet("font-size: 15px; font-weight: bold; color: #1D2129;")
         model_layout.addWidget(model_title)
+
+        model_hint = QLabel(f"本版本不附带模型文件。模型目录：{models_root()}（可用环境变量 CYBERVAULT_MODELS_DIR 自定义）")
+        model_hint.setWordWrap(True)
+        model_hint.setStyleSheet("font-size: 12px; color: #86909C;")
+        model_hint.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        model_layout.addWidget(model_hint)
 
         grid_frame = QFrame()
         grid_frame.setStyleSheet("border: none; background: transparent;")
@@ -168,6 +171,14 @@ class CyberSettingsUI(QWidget):
         grid_layout.addWidget(self.lbl_status_wd14, 2, 1, Qt.AlignRight)
 
         model_layout.addWidget(grid_frame)
+        model_btn_layout = QHBoxLayout()
+        model_btn_layout.addStretch()
+        self.btn_open_model_manager = QPushButton("📦 打开模型管理")
+        self.btn_open_model_manager.setProperty("class", "action_btn")
+        self.btn_open_model_manager.setFixedSize(170, 32)
+        self.btn_open_model_manager.clicked.connect(self.open_model_manager)
+        model_btn_layout.addWidget(self.btn_open_model_manager)
+        model_layout.addLayout(model_btn_layout)
         scroll_layout.addWidget(model_card)
 
 
@@ -198,6 +209,16 @@ class CyberSettingsUI(QWidget):
         self.chk_auto_open.setChecked(not checked)
         self.chk_auto_open.blockSignals(False)
         QMessageBox.warning(self, "设置保存失败", "无法写入用户设置文件，自动打开文件夹选项已恢复原值。")
+
+    def open_model_manager(self):
+        dialog = ModelManagerDialog(self)
+        dialog.exec()
+        self.refresh_all_settings()
+        app = QApplication.instance()
+        hub = getattr(app, "main_hub", None) if app is not None else None
+        refresh = getattr(hub, "refresh_model_availability", None)
+        if callable(refresh):
+            refresh()
 
     def refresh_all_settings(self):
 
@@ -295,35 +316,12 @@ class CyberSettingsUI(QWidget):
 
     def check_offline_model_integrity(self):
 
-        path_base = os.path.join(PROJECT_ROOT, "models", "clip_cache")
-        has_base = os.path.exists(os.path.join(path_base, "config.json")) and (
-                os.path.exists(os.path.join(path_base, "pytorch_model.bin")) or
-                os.path.exists(os.path.join(path_base, "model.safetensors"))
-        )
-        if has_base:
-            self.lbl_status_base.setText("🟢 离线可用")
-            self.lbl_status_base.setStyleSheet("color: #00B42A; font-weight: bold; border: none;")
-        else:
-            self.lbl_status_base.setText("⚠️ 未部署")
-            self.lbl_status_base.setStyleSheet("color: #FF7D00; font-weight: bold; border: none;")
-
-        path_large = os.path.join(PROJECT_ROOT, "models", "clip_large_cache")
-        has_large = os.path.exists(os.path.join(path_large, "config.json")) and (
-                os.path.exists(os.path.join(path_large, "pytorch_model.bin")) or
-                os.path.exists(os.path.join(path_large, "model.safetensors"))
-        )
-        if has_large:
-            self.lbl_status_large.setText("🟢 离线可用")
-            self.lbl_status_large.setStyleSheet("color: #00B42A; font-weight: bold; border: none;")
-        else:
-            self.lbl_status_large.setText("⚠️ 未部署")
-            self.lbl_status_large.setStyleSheet("color: #FF7D00; font-weight: bold; border: none;")
-
-        path_wd14 = os.path.join(PROJECT_ROOT, "models", "wd14_tagger_cache")
-        has_wd14 = os.path.exists(os.path.join(path_wd14, "model.onnx"))
-        if has_wd14:
-            self.lbl_status_wd14.setText("🟢 离线可用")
-            self.lbl_status_wd14.setStyleSheet("color: #00B42A; font-weight: bold; border: none;")
-        else:
-            self.lbl_status_wd14.setText("⚠️ 未部署")
-            self.lbl_status_wd14.setStyleSheet("color: #FF7D00; font-weight: bold; border: none;")
+        for model_id, label in (("clip_base", self.lbl_status_base),
+                                ("clip_large", self.lbl_status_large),
+                                ("wd14", self.lbl_status_wd14)):
+            if is_model_installed(model_id):
+                label.setText("🟢 已安装")
+                label.setStyleSheet("color: #00B42A; font-weight: bold; border: none;")
+            else:
+                label.setText("⚠️ 未安装")
+                label.setStyleSheet("color: #FF7D00; font-weight: bold; border: none;")

@@ -3,6 +3,8 @@ import torch
 from PIL import Image
 import warnings
 
+from app_paths import model_dir
+
 os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
 warnings.filterwarnings("ignore", category=UserWarning, module="huggingface_hub")
@@ -28,9 +30,7 @@ class CLIPLargeService:
         if self.load_failed: raise RuntimeError("⚠️ 满血版视觉模型加载失败。")
 
 
-        current_dir = os.path.dirname(os.path.abspath(__file__))
-        project_root = os.path.dirname(os.path.dirname(current_dir))
-        local_cache_dir = os.path.join(project_root, "models", "clip_large_cache")
+        local_cache_dir = str(model_dir("clip_large"))
 
         print(f"🚀 [满血版 CLIP] 正在启动离线模式...")
 

@@ -3,6 +3,8 @@ import sys
 import torch
 from PIL import Image
 
+from app_paths import model_dir
+
 
 os.environ["HF_HUB_DISABLE_SYMLINKS_WARNING"] = "1"
 os.environ["TOKENIZERS_PARALLELISM"] = "false"
@@ -39,12 +41,7 @@ class CLIPService:
             raise RuntimeError("⚠️ 视觉模型加载失败，已熔断跳过。")
 
 
-        current_dir = os.path.dirname(os.path.abspath(__file__))
-        backend_dir = os.path.dirname(current_dir)
-        project_root = os.path.dirname(backend_dir)
-
-
-        local_cache_dir = os.path.join(project_root, "models", "clip_cache")
+        local_cache_dir = str(model_dir("clip_base"))
 
         print(f"🚀 [CLIP后端] 正在启动 100% 物理离线模式...")
         print(f"📦 [CLIP后端] 准确锁定模型存放地址: {local_cache_dir}")

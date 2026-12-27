@@ -2,13 +2,14 @@ import sys
 import os
 from PySide6.QtWidgets import (QApplication, QWidget, QVBoxLayout, QHBoxLayout,
                                QLabel, QPushButton, QFrame, QStackedWidget)
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, QTimer
 
 
 from frontend.plugin_cluster.workspace_ui import CyberWorkspaceUI as ClusterWorkspaceUI
 from frontend.plugin_video_cluster.workspace_ui import CyberVideoWorkspaceUI
 from frontend.plugin_video_slicer.workspace_ui import CyberSlicerWorkspaceUI
 from frontend.plugin_settings.settings_ui import CyberSettingsUI
+from frontend.model_manager import show_startup_model_notice
 
 
 class CyberMainHub(QWidget):
@@ -20,6 +21,17 @@ class CyberMainHub(QWidget):
         QApplication.instance().main_hub = self
         self.active_worker = None
         self.init_ui()
+        QTimer.singleShot(250, self._show_startup_model_notice)
+
+    def _show_startup_model_notice(self):
+        show_startup_model_notice(self)
+
+    def refresh_model_availability(self):
+        for workspace in (self.cluster_workspace, self.video_workspace, self.slicer_workspace):
+            refresh = getattr(workspace, "refresh_model_availability", None)
+            if callable(refresh):
+                refresh()
+        self.settings_workspace.check_offline_model_integrity()
 
     def init_ui(self):
         self.setWindowTitle("CyberVault")
